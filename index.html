@@ -1,0 +1,300 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Evolution of Shapes</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #121212;
+            color: white;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #00ff88;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: #1e1e1e;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.3);
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #333;
+        }
+
+        th {
+            background-color: #2a2a2a;
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background-color: #252525;
+        }
+
+        .shape-cell {
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .shape-image {
+            width: 60px;
+            height: 60px;
+            margin-right: 10px;
+            opacity: 0;
+            transform: scale(0.8);
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .shape-name {
+            font-size: 16px;
+            transition: all 0.5s ease;
+        }
+
+        .shape-cell.active .shape-image {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .shape-cell.active .shape-name {
+            opacity: 0.7;
+            transform: translateX(-10px);
+        }
+
+        /* Animation for color transformation */
+        @keyframes hueShift {
+            0% { filter: hue-rotate(0deg); }
+            50% { filter: hue-rotate(180deg); }
+            100% { filter: hue-rotate(360deg); }
+        }
+
+        @keyframes saturationPulse {
+            0%, 100% { filter: saturate(100%); }
+            50% { filter: saturate(200%); }
+        }
+
+        @keyframes glowEffect {
+            0% { 
+                box-shadow: 0 0 5px #00ff88; 
+                filter: hue-rotate(0deg) saturate(100%);
+            }
+            25% { 
+                box-shadow: 0 0 20px #ff0088; 
+                filter: hue-rotate(90deg) saturate(150%);
+            }
+            50% { 
+                box-shadow: 0 0 30px #88ff00; 
+                filter: hue-rotate(180deg) saturate(200%);
+            }
+            75% { 
+                box-shadow: 0 0 20px #0088ff; 
+                filter: hue-rotate(270deg) saturate(150%);
+            }
+            100% { 
+                box-shadow: 0 0 5px #00ff88; 
+                filter: hue-rotate(360deg) saturate(100%);
+            }
+        }
+
+        .shape-cell.active .shape-image {
+            animation: hueShift 2s ease-in-out, saturationPulse 2s ease-in-out, glowEffect 2s ease-in-out infinite;
+        }
+
+        .loading-indicator {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #00ff88;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;       \ }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Digital Evolution of Shapes</h1>
+        <table id="shapesTable">
+            <thead>
+                <tr>
+                    <th>Shape Name</th>
+                    <th>Sides/Vertices</th>
+                </tr>
+            </thead>
+            <tbody id="shapesBody">
+                <!-- Shapes will be generated here -->
+            </tbody>
+        </table>
+    </div>
+
+    <div class="loading-indicator" id="loadingIndicator">
+        <div class="spinner"></div>
+    </div>
+
+    <script>
+        // Shape names mapping
+        const shapeNames = {
+            0: "Circle",
+            1: "Monogon",
+            2: "Digon",
+            3: "Triangle",
+            4: "Quadrilateral",
+            5: "Pentagon",
+            6: "Hexagon",
+            7: "Heptagon",
+            8: "Octagon",
+            9: "Nonagon",
+            10: "Decagon"
+        };
+
+        function getShapeName(sides) {
+            if (sides === Infinity || sides === 0) return "Circle";
+            if (sides <= 10) return shapeNames[sides] || `${sides}-gon`;
+            return `${sides}-gon`;
+        }
+
+        function generatePolygonSVG(sides, size = 25) {
+            if (sides === Infinity || sides === 0) {
+                // Circle
+                return `<svg width="${size*2}" height="${size*2}" viewBox="0 0 ${size*2} ${size*2}">
+                    <circle cx="${size}" cy="${size}" r="${size}" fill="#00ff88" />
+                </svg>`;
+            }
+
+            let points = "";
+            const angleStep = (Math.PI * 2) / sides;
+            
+            for (let i = 0; i < sides; i++) {
+                const angle = i * angleStep - Math.PI / 2; // Start from top
+                const x = size + size * Math.cos(angle);
+                const y = size + size * Math.sin(angle);
+                points += `${x},${y} `;
+            }
+
+            return `<svg width="${size*2}" height="${size*2}" viewBox="0 0 ${size*2} ${size*2}">
+                <polygon points="${points}" fill="#00ff88" />
+            </svg>`;
+        }
+
+        function speak(text) {
+            if (!'speechSynthesis' in window) {
+                console.log("Speech synthesis not supported");
+                return;
+            }
+
+            // Cancel any ongoing speech
+            speechSynthesis.cancel();
+
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.rate = 0.8;
+            utterance.pitch = 1.2;
+            utterance.volume = 0.8;
+            
+            // Try to find a female voice
+            const voices = speechSynthesis.getVoices();
+            const femaleVoice = voices.find(voice => 
+                voice.name.includes('Female') || 
+                voice.name.includes('Woman') || 
+                voice.lang.startsWith('en-') && !voice.name.includes('Male')
+            );
+            
+            if (femaleVoice) {
+                utterance.voice = femaleVoice;
+            }
+
+            speechSynthesis.speak(utterance);
+        }
+
+        function createShapeRow(sides) {
+            const name = getShapeName(sides);
+            const svg = generatePolygonSVG(sides);
+            
+            return `
+                <tr>
+                    <td class="shape-cell" data-sides="${sides}">
+                        <div class="shape-image">${svg}</div>
+                        <span class="shape-name">${name}</span>
+                    </td>
+                    <td>${sides === Infinity ? '∞' : sides}</td>
+                </tr>
+            `;
+        }
+
+        function initializeTable() {
+            const tbody = document.getElementById('shapesBody');
+            let html = '';
+            
+            // Generate rows for shapes 0 through 100
+            for (let i = 0; i <= 100; i++) {
+                html += createShapeRow(i === 0 ? Infinity : i);
+            }
+            
+            tbody.innerHTML = html;
+            
+            // Add click event listeners
+            document.querySelectorAll('.shape-cell').forEach(cell => {
+                cell.addEventListener('click', function() {
+                    // Remove active class from all cells
+                    document.querySelectorAll('.shape-cell').forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to clicked cell
+                    this.classList.add('active');
+                    
+                    // Get shape information
+                    const sides = this.dataset.sides;
+                    const name = getShapeName(parseInt(sides));
+                    
+                    // Speak the shape name
+                    speak(`This is a ${name} with ${sides === 'Infinity' ? 'infinite' : sides} sides.`);
+                    
+                    // Keep the effect for 5 seconds then remove
+                    setTimeout(() => {
+                        this.classList.remove('active');
+                    }, 5000);
+                });
+            });
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            // Wait for voices to load
+            if ('speechSynthesis' in window) {
+                speechSynthesis.onvoiceschanged = initializeTable;
+            } else {
+                initializeTable();
+            }
+        });
+    </script>
+</body>
+</html>
